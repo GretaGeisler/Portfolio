@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Greta Geisler</title>
+    <link rel="icon" href="favicon.ico" type="image/x-icon" />
+
+    <style>
+      @font-face {
+        font-family: "ABC Monument Grotesk Mono";
+        src:
+          url("fonts/ABCMonumentGroteskMonoTrial-Light.otf") format("opentype"),
+          url("ABCMonumentGroteskMonoTrial-Light.otf") format("opentype");
+        font-weight: 300;
+        font-style: normal;
+        font-display: block;
+      }
+
+      :root {
+        --font-body: "ABC Monument Grotesk Mono", "IBMPlexMono-Light", monospace;
+
+        /* Hintergrundfarbe + Bildeffekte werden im SITE-Block im Script gesetzt */
+        --bg-color: #000000;
+        --fs-small: 11px;
+
+        /* ---------- 8-SPALTEN-RASTER ---------- */
+        --grid-cols: 8;
+        --grid-gap: 12px;
+        --grid-margin: 24px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--bg-color);
+        overflow: hidden;
+        font-family: var(--font-body);
+        text-transform: uppercase;
+        color: #fff;
+      }
+
+      /* ---------- HINTERGRUND ---------- */
+
+      #bg {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        background: var(--bg-color);
+      }
+
+      #bg-image {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        transition: opacity 2s ease;
+      }
+
+      /* ---------- RASTER ---------- */
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr));
+        column-gap: var(--grid-gap);
+        padding: 0 var(--grid-margin);
+      }
+
+      /* Raster sichtbar machen: Taste G */
+      #grid-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        pointer-events: none;
+        display: none;
+      }
+
+      #grid-overlay.on {
+        display: grid;
+      }
+
+      #grid-overlay i {
+        background: rgba(255, 0, 80, 0.12);
+      }
+
+      /* ---------- FORMATE (gelten für alle Bilder und Videos) ---------- */
+
+      :root {
+        --ratio-portrait: 0.8; /* 4:5 hoch */
+        --ratio-landscape: 1.25; /* 5:4 quer */
+        --cat-gap: 9rem; /* gleicher Abstand zwischen den Kategorien */
+        --num-gap: 4rem; /* gleicher Abstand zwischen den Projektnummern */
+        --preview-h: 72vh;
+        --glass-blur: 14px;
+        --glass-brightness: 0.85;
+      }
+
+      .media {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(135deg, #2a2a2a, #8a8a8a);
+      }
+
+      .media.portrait { aspect-ratio: var(--ratio-portrait); }
+      .media.landscape { aspect-ratio: var(--ratio-landscape); }
+
+      .media img,
+      .media video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      /* ---------- KATEGORIEN ---------- */
+
+      #categories {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--cat-gap);
+        pointer-events: none;
+      }
+
+       .category {
+        margin: 0;
+        padding: 0;
+        border: none;
+        background: none;
+        color: #fff;
+        font-family: var(--font-body);
+        font-size: var(--fs-small);
+        line-height: 1.6;
+        letter-spacing: 0.1em;
+        text-align: center;
+        text-transform: uppercase;
+        white-space: nowrap;
+        cursor: pointer;
+        /* Auftakt: von links nach rechts aufgedeckt, wie die Zeilen des Intros */
+        clip-path: inset(0 100% 0 0);
+        opacity: 0.3;
+        transition:
+          clip-path 1.4s cubic-bezier(0.65, 0, 0.35, 1),
+          opacity 1.4s cubic-bezier(0.65, 0, 0.35, 1);
+      }
+
+      #categories.visible .category {
+        clip-path: inset(0 0 0 0);
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      #categories.numbers { gap: var(--num-gap); }
+
+      .close-btn {
+        position: fixed;
+        bottom: 0.3rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 5;
+        display: none;
+        background: none;
+        border: none;
+        padding: 0;
+        color: #fff;
+        font-family: var(--font-body);
+        font-size: var(--fs-small);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+
+      .close-btn.visible { display: block; }
+
+      @media (max-width: 700px) {
+        #categories, #categories.numbers { flex-direction: column; gap: 2rem; }
+      }
+
+      /* ---------- HOVER-VORSCHAU (Milchglas) ---------- */
+
+      #previews {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+      }
+
+      .preview {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        translate: -50% -50%;
+        width: min(80vw, calc(var(--preview-h) * var(--ratio-landscape)));
+        opacity: 0;
+      }
+
+      .preview.on {
+        opacity: 1;
+      }
+
+      .preview img,
+      .preview video {
+        scale: 1.12; /* verdeckt die weichen Kanten der Unschärfe */
+        filter: blur(var(--glass-blur)) brightness(var(--glass-brightness));
+      }
+
+      /* Glasschicht: leichter Weißschleier, Korn, feine Kante */
+      .preview::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.3'/></svg>"),
+          rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(3px);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+        pointer-events: none;
+      }
+
+      /* ---------- INTRO (Kreis aus Text) ---------- */
+
+      #intro {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        cursor: pointer;
+      }
+
+      #intro.done {
+        pointer-events: none;
+      }
+
+      #introStage {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 0;
+        height: 0;
+      }
+
+      .ring {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 0;
+        height: 0;
+        will-change: transform;
+      }
+
+      .ring-char {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+        font-family: var(--font-body);
+        font-size: var(--fs-small);
+        line-height: 1;
+        color: #fff;
+        white-space: pre;
+        opacity: 0;
+      }
+
+      /* ---------- FIXE ELEMENTE ---------- */
+
+      .site-title,
+      .coords,
+      .clock {
+        position: fixed;
+        z-index: 5;
+        color: #fff;
+        font-family: var(--font-body);
+        font-size: var(--fs-small);
+        letter-spacing: 0.1em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .site-title { top: 0.3rem; left: 0.3rem; }
+      .coords { bottom: 0.3rem; left: 0.3rem; pointer-events: none; }
+      .clock { bottom: 0.3rem; right: 0.3rem; pointer-events: none; }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="bg"><img id="bg-image" alt="" /></div>
+
+    <div class="site-title">GRETA GEISLER</div>
+    <div class="coords" id="coords">X 0000 / Y 0000</div>
+    <div class="clock" id="clock"></div>
+
+    <div id="previews"></div>
+    <nav id="categories"></nav>
+    <button class="close-btn" id="closeBtn" type="button">CLOSE</button>
+
+    <div id="grid-overlay" class="grid"></div>
+
+    <div id="intro"><div id="introStage"></div></div>
+
+    <script>
+      // =====================================================
+      //  EINSTELLUNGEN – hier drehst du an allem
+      // =====================================================
+      const SITE = {
+        bgColor: "#000000", // Hintergrundfarbe des Startscreens
+        introDelay: 1.2, // Sekunden schwarzer Screen, bevor die Animation startet
+
+        // Kategorien + Vorschaubild beim Hover (Bild ODER Video, wird quer 5:4 zugeschnitten)
+        // Pro Kategorie: Hover-Vorschau + Projekte (Nummern 01, 02 … ergeben sich aus der Reihenfolge)
+        // Projekt: title (für später) und cover (Bild oder Video für die Hover-Vorschau)
+        categories: [
+          {
+            name: "Identity & Branding",
+            preview: "images/previews/identity.jpg",
+            projects: [
+              { title: "Milla Cafe Munich", cover: "images/Milla/Milla_Bar.png" },
+              { title: "Eileen Gray – E.1027", cover: "" },
+              { title: "Still Life", cover: "images copy/Stillleben/Stillleben_Silvertablett.png" },
+            ],
+          },
+          {
+            name: "Webdesign",
+            preview: "images/previews/webdesign.jpg",
+            projects: [
+              { title: "Website Design", cover: "images/Hannes/ScreenRecording_07-15-2026 5-26-06 PM_1.mov" },
+            ],
+          },
+          {
+            name: "Print & Production",
+            preview: "images/previews/print.jpg",
+            projects: [
+              { title: "Manentia Vol. 2", cover: "images/Manentia 2/Document_2026-03-20_151634.png" },
+              { title: "Manentia Vol. 1", cover: "images/Manentia 1/Document_2026-03-20_153126.png" },
+              { title: "Annual Exhibition HM", cover: "images copy/JA/katalog_cover.png" },
+              { title: "Fine Lines Of Emotions", cover: "images copy/Japan/JapanPinkCover.png" },
+              { title: "6:1", cover: "images copy/6_1/6_1_Mockup_2.png" },
+              { title: "Tactile, Visual, Auditive", cover: "images/3D/3D_Kassette_2.png" },
+            ],
+          },
+          {
+            name: "Font Design",
+            preview: "images/previews/font.jpg",
+            projects: [{ title: "Custom Font Thiras", cover: "" }],
+          },
+        ],
+        preview: {
+          heightVh: 72, // Größe des Vorschau-Formats
+          blur: 14, // Stärke des Milchglases in px
+          brightness: 0.85, // 1 = unverändert, darunter dunkler
+        },
+
+        image: {
+          src: "Gritty Monochrome Overlapping Circles.png", // "" = kein Bild
+          opacity: 0, // 0 – 1
+          contrast: 1.2, // 1 = normal
+          brightness: 1, // 1 = normal
+          saturate: 0, // 0 = schwarzweiß, 1 = normal
+          blur: 0, // px
+          hueRotate: 0, // Grad
+          invert: 0, // 0 – 1
+          blendMode: "normal", // z. B. "screen", "multiply", "overlay"
+          size: "cover", // "cover" | "contain"
+          position: "center",
+          fadeIn: 2, // Sekunden, in denen das Bild einblendet
+        },
+      };
+
+      // ---------- Einstellungen anwenden ----------
+      (function applySite() {
+        document.documentElement.style.setProperty("--bg-color", SITE.bgColor);
+        const pv = SITE.preview, rs = document.documentElement.style;
+        rs.setProperty("--preview-h", pv.heightVh + "vh");
+        rs.setProperty("--glass-blur", pv.blur + "px");
+        rs.setProperty("--glass-brightness", pv.brightness);
+        const c = SITE.image;
+        const img = document.getElementById("bg-image");
+        if (!c.src) {
+          img.remove();
+          return;
+        }
+        img.onerror = () => img.remove();
+        img.src = c.src;
+        img.style.objectFit = c.size;
+        img.style.objectPosition = c.position;
+        img.style.mixBlendMode = c.blendMode;
+        img.style.transitionDuration = `${c.fadeIn}s`;
+        img.style.filter =
+          `contrast(${c.contrast}) brightness(${c.brightness}) ` +
+          `saturate(${c.saturate}) blur(${c.blur}px) ` +
+          `hue-rotate(${c.hueRotate}deg) invert(${c.invert})`;
+        const showImg = () => {
+          void img.offsetWidth; // Startzustand festschreiben, dann einblenden
+          img.style.opacity = c.opacity;
+        };
+        if (img.complete && img.naturalWidth) showImg();
+        else img.onload = showImg;
+      })();
+
+      // ---------- Raster-Overlay (Taste G) ----------
+      const gridOverlay = document.getElementById("grid-overlay");
+      for (let i = 0; i < 8; i++) gridOverlay.appendChild(document.createElement("i"));
+      document.addEventListener("keydown", (e) => {
+        if (e.key.toLowerCase() === "g") gridOverlay.classList.toggle("on");
+      });
+
+      // ---------- Kategorien einblenden ----------
+      // ---------- Medien: ein Baustein für alle Bilder und Videos ----------
+      // format: "portrait" (4:5) oder "landscape" (5:4) – Formate stehen oben in :root
+      const VIDEO_EXT = [".mov", ".mp4", ".webm", ".m4v"];
+      function mediaEl(src, format) {
+        const wrap = document.createElement("div");
+        wrap.className = `media ${format}`;
+        if (!src) return wrap;
+        const isVideo = VIDEO_EXT.some((e) => src.toLowerCase().endsWith(e));
+        const m = document.createElement(isVideo ? "video" : "img");
+        if (isVideo) {
+          m.muted = m.loop = m.playsInline = true;
+          m.preload = "metadata";
+        } else {
+          m.alt = "";
+          m.decoding = "async";
+        }
+        m.onerror = () => m.remove(); // fehlt die Datei, bleibt der graue Platzhalter
+        m.src = src;
+        wrap.appendChild(m);
+        return wrap;
+      }
+
+      const categories = document.getElementById("categories");
+      const previews = document.getElementById("previews");
+      const closeBtn = document.getElementById("closeBtn");
+
+      // Die zentrale Zeile: zeigt erst die Kategorien, nach Klick die Projektnummern
+      function renderRow(items, numbers) {
+        categories.innerHTML = "";
+        previews.innerHTML = "";
+        categories.classList.toggle("numbers", numbers);
+        items.forEach((it) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "category";
+          btn.textContent = it.label;
+          categories.appendChild(btn);
+
+          const pv = mediaEl(it.preview, "landscape");
+          pv.classList.add("preview");
+          previews.appendChild(pv);
+          const vid = pv.querySelector("video");
+          const on = () => {
+            pv.classList.add("on");
+            if (vid) vid.play().catch(() => {});
+          };
+          const off = () => {
+            pv.classList.remove("on");
+            if (vid) vid.pause();
+          };
+          btn.addEventListener("mouseenter", on);
+          btn.addEventListener("mouseleave", off);
+          btn.addEventListener("focus", on);
+          btn.addEventListener("blur", off);
+          btn.addEventListener("click", it.onClick);
+        });
+      }
+
+      function showCategoryRow() {
+        closeBtn.classList.remove("visible");
+        renderRow(
+          SITE.categories.map((c, ci) => ({
+            label: c.name,
+            preview: c.preview,
+            onClick: () => c.projects.length && showProjectRow(ci),
+          })),
+          false,
+        );
+      }
+
+      function showProjectRow(ci) {
+        closeBtn.classList.add("visible");
+        renderRow(
+          SITE.categories[ci].projects.map((p, pi) => ({
+            label: String(pi + 1).padStart(2, "0"),
+            preview: p.cover,
+            onClick: () => openProject(ci, pi),
+          })),
+          true,
+        );
+      }
+
+      // Hier kommt später die Projektseite hin
+      function openProject(ci, pi) {
+        console.log("Projekt", SITE.categories[ci].projects[pi].title);
+      }
+
+      closeBtn.addEventListener("click", showCategoryRow);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && closeBtn.classList.contains("visible")) showCategoryRow();
+      });
+      showCategoryRow();
+
+      let categoriesShown = false;
+      function showCategories() {
+        if (categoriesShown) return;
+        categoriesShown = true;
+        categories.querySelectorAll(".category").forEach((el, i) => {
+          el.style.transitionDelay = `${i * 0.25}s`;
+        });
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => categories.classList.add("visible")),
+        );
+      }
+
+      // ================= INTRO: Kreis aus Text =================
+      // Reihenfolge: von der innersten (1.) bis zur äußersten (6.) Zeile.
+      // Jedes Zeichen / &nbsp; belegt einen Platz, der Rest des Rings bleibt leer.
+      const INTRO_LINES = [
+        "[C4]&nbsp;&nbsp;CONTACT&nbsp;&nbsp;&nbsp;VIA&nbsp;&nbsp;&nbsp;MAIL&nbsp;&nbsp;&nbsp;AND&nbsp;&nbsp;&nbsp;INSTAGRAM",
+        "[D3]&nbsp;&nbsp;GRETA.GEISLER@KABELMAIL.DE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;INSTAGRAM @THATSREGRETABLE",
+        "[S2]&nbsp;&nbsp;BRANDING&nbsp;&nbsp;&nbsp;AND&nbsp;&nbsp;&nbsp;VISUAL&nbsp;&nbsp;&nbsp;IDENTITIES&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CUSTOM&nbsp;&nbsp;&nbsp;FONT&nbsp;&nbsp;&nbsp;DESIGN&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;WEBDESIGN&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;PRINT&nbsp;&nbsp;&nbsp;AND&nbsp;&nbsp;&nbsp;PRODUCTION&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;EDITORIAL&nbsp;&nbsp;&nbsp;DESIGN",
+        "[A1]&nbsp;&nbsp;GRETA&nbsp;&nbsp;&nbsp;GEISLER&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;GRAPHIC&nbsp;&nbsp;&nbsp;DESIGNER&nbsp;&nbsp;&nbsp;BASED&nbsp;&nbsp;&nbsp;IN&nbsp;&nbsp;&nbsp;MUNICH",
+      ];
+
+      const INTRO = {
+        RINGS: 6,
+        SPEED: 12, // Grad pro Sekunde
+        DIRS: [1, -1, -1, 1, -1, 1], // 1 = rechts herum, -1 = links herum
+        SPEEDS: [1, 0.8, 1.25, 0.9, 1.15, 0.7],
+        START_ANGLES: [0, 140, 250, 60, 200, 310],
+        BUILD_ORDER: [5, 2, 1, 3, 4, 0],
+        BUILD_GAP: 0.6,
+        BUILD_SPEED: 140,
+        ERASE_SPEED: 140,
+        HOLD_UNTIL: 7.5, // ab dieser Sekunde beginnt der Abbau
+        WHEEL_DELAY: 0.7, // Pause zwischen Ende des Abbaus und Einblenden der Kategorien
+        ERASE_STARTS: [1.2, 0, 0.7, 0.2, 1.0, 0.4],
+        SOFT_EDGE: 8,
+        PITCH: 1.7,
+      };
+
+      function layoutText(text, slots) {
+        const seq = [...text.replace(/&nbsp;/gi, " ")];
+        while (seq.length < slots) seq.push(" ");
+        let first = seq.findIndex((c) => c.trim() !== "");
+        let last = seq.length - 1;
+        while (last >= 0 && seq[last].trim() === "") last--;
+        if (first < 0) {
+          first = 0;
+          last = 0;
+        }
+        return { seq, first, last };
+      }
+
+      function initIntro() {
+        const intro = document.getElementById("intro");
+        const stage = document.getElementById("introStage");
+
+        const FS =
+          parseFloat(
+            getComputedStyle(document.documentElement).getPropertyValue("--fs-small"),
+          ) || 11;
+
+        const probe = document.createElement("span");
+        probe.className = "ring-char";
+        probe.textContent = "M".repeat(20);
+        stage.appendChild(probe);
+        const adv = probe.getBoundingClientRect().width / 20 || FS * 0.6;
+        probe.remove();
+
+        const buildStarts = [];
+        INTRO.BUILD_ORDER.forEach((ringIdx, rank) => {
+          buildStarts[ringIdx] = rank * INTRO.BUILD_GAP;
+        });
+        const pitch = FS * INTRO.PITCH;
+        const r0 = Math.max(FS * 6, Math.min(innerWidth, innerHeight) * 0.16);
+
+        const rings = [];
+        for (let k = 0; k < INTRO.RINGS; k++) {
+          const r = r0 + k * pitch;
+          const slots = Math.floor((2 * Math.PI * r) / adv);
+          const lay = layoutText(INTRO_LINES[k] || "", slots);
+          const seq = lay.seq;
+          const n = seq.length;
+          const step = 360 / n;
+          const el = document.createElement("div");
+          el.className = "ring";
+          const chars = [];
+          for (let i = 0; i < n; i++) {
+            const s = document.createElement("span");
+            s.className = "ring-char";
+            s.textContent = seq[i];
+            s.style.transform = `rotate(${i * step}deg) translate(-50%, ${-r}px)`;
+            el.appendChild(s);
+            chars.push(s);
+          }
+          stage.appendChild(el);
+          rings.push({
+            el,
+            chars,
+            n,
+            dir: INTRO.DIRS[k % INTRO.DIRS.length],
+            step,
+            firstIdx: lay.first,
+            lastIdx: lay.last,
+            len: lay.last - lay.first + 1,
+            last: new Array(n).fill(-1),
+          });
+        }
+
+        const clamp = (v, a = 0, b = 1) => Math.min(Math.max(v, a), b);
+        const vis = (pos, idx) => clamp((pos - idx) / INTRO.SOFT_EDGE);
+
+        // Schwarzer Screen am Anfang: t läuft erst nach introDelay ab 0
+        let start = performance.now() + SITE.introDelay * 1000;
+        let erasing = false;
+
+        function skip() {
+          const t = (performance.now() - start) / 1000;
+          if (t < INTRO.HOLD_UNTIL) start = performance.now() - INTRO.HOLD_UNTIL * 1000;
+        }
+        intro.addEventListener("click", skip);
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") skip();
+        });
+
+        function frame(now) {
+          const t = (now - start) / 1000;
+
+          if (!erasing && t >= INTRO.HOLD_UNTIL) {
+            erasing = true;
+            intro.classList.add("done");
+          }
+
+          for (let k = 0; k < rings.length; k++) {
+            const ring = rings[k];
+            ring.el.style.transform = `rotate(${INTRO.START_ANGLES[k] + ring.dir * INTRO.SPEED * INTRO.SPEEDS[k] * t}deg)`;
+
+            const buildPos =
+              (Math.max(0, t - buildStarts[k]) * INTRO.BUILD_SPEED) / ring.step;
+            const erasePos =
+              (Math.max(0, t - INTRO.HOLD_UNTIL - INTRO.ERASE_STARTS[k]) *
+                INTRO.ERASE_SPEED) /
+              ring.step;
+
+            for (let i = 0; i < ring.n; i++) {
+              const idx = ring.dir > 0 ? i - ring.firstIdx : ring.lastIdx - i;
+              const o = vis(buildPos, idx) * (1 - vis(erasePos, idx));
+              if (Math.abs(o - ring.last[i]) > 0.01) {
+                ring.chars[i].style.opacity = o.toFixed(2);
+                ring.last[i] = o;
+              }
+            }
+          }
+
+          let endT = 0;
+          for (let k = 0; k < rings.length; k++) {
+            const r = rings[k];
+            const eraseDur = ((r.len + INTRO.SOFT_EDGE) * r.step) / INTRO.ERASE_SPEED;
+            endT = Math.max(endT, INTRO.HOLD_UNTIL + INTRO.ERASE_STARTS[k] + eraseDur);
+          }
+          const showAt = endT + INTRO.WHEEL_DELAY;
+          if (!categoriesShown && t >= showAt) showCategories();
+
+          if (t < showAt + 0.1) requestAnimationFrame(frame);
+          else intro.remove();
+        }
+        requestAnimationFrame(frame);
+      }
+
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.getElementById("intro").remove();
+        showCategories();
+      } else if (document.fonts && document.fonts.ready) {
+        document.fonts
+          .load('11px "ABC Monument Grotesk Mono"')
+          .catch(() => {})
+          .then(() => document.fonts.ready)
+          .then(initIntro);
+      } else {
+        initIntro();
+      }
+
+      // ---- Mouse coordinates ----
+      const coordsEl = document.getElementById("coords");
+      document.addEventListener("mousemove", (e) => {
+        const x = String(e.clientX).padStart(4, "0");
+        const y = String(e.clientY).padStart(4, "0");
+        coordsEl.textContent = `X ${x} / Y ${y}`;
+      });
+
+      // ---- Clock ----
+      const clockEl = document.getElementById("clock");
+      function updateClock() {
+        const now = new Date();
+        const tz =
+          Intl.DateTimeFormat("en-US", { timeZoneName: "short" })
+            .formatToParts(now)
+            .find((p) => p.type === "timeZoneName")?.value || "";
+        const p = (v) => String(v).padStart(2, "0");
+        clockEl.textContent = `${tz} ${p(now.getHours())}:${p(now.getMinutes())}:${p(now.getSeconds())}`;
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+    </script>
+  </body>
+</html>
